@@ -151,7 +151,7 @@
     100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
   }
   .envelope {
-    position: relative; width: 196px; height: 128px;
+    position: relative; width: 214px; height: 140px;
     border-radius: 8px;
     background: linear-gradient(160deg, #f7eedb 0%, #efe0c4 58%, #e6d3b1 100%);
     box-shadow: 0 18px 46px rgba(0, 0, 0, .55), 0 0 34px rgba(255, 210, 150, .22), inset 0 1px 0 rgba(255, 255, 255, .65);
@@ -168,10 +168,10 @@
   }
   .env-seal {
     position: absolute; left: 50%; top: 52%;
-    width: 44px; height: 44px; margin: -22px 0 0 -22px;
+    width: 48px; height: 48px; margin: -24px 0 0 -24px;
     border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif; font-size: 21px; font-weight: 700;
+    font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif; font-size: 23px; font-weight: 700;
     color: #ffe9c4;
     background: radial-gradient(circle at 34% 30%, #e0554f 0%, #b8282c 46%, #7e1418 100%);
     box-shadow: 0 3px 10px rgba(60, 10, 10, .5), inset 0 1px 2px rgba(255, 255, 255, .35), 0 0 0 3px rgba(255, 226, 180, .25);
@@ -179,14 +179,15 @@
   .env-to {
     position: absolute; left: 0; right: 0; bottom: 16px; text-align: center;
     font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Songti SC", serif;
-    font-size: 17px; letter-spacing: .14em; color: #6a4a26;
+    font-size: 18px; letter-spacing: .14em; color: #6a4a26;
   }
   .reveal-tip {
-    font-size: 13px; letter-spacing: .18em; color: rgba(255, 236, 205, .82);
-    text-shadow: 0 1px 10px rgba(0, 0, 0, .6);
-    animation: breathe 2.8s ease-in-out infinite;
+    font-size: 13.5px; letter-spacing: .18em; color: rgba(255, 238, 210, .95);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, .7);
+    animation: tipBreath 2.6s ease-in-out infinite;
   }
-  .reveal.opening .envelope { transform: scale(1.14); opacity: 0; transition: transform .22s ease, opacity .22s ease; animation: none; }
+  @keyframes tipBreath { 0%, 100% { opacity: .62; } 50% { opacity: 1; } }
+  .reveal.opening .envelope { transform: translateY(-14px) scale(1.2); opacity: 0; transition: transform .32s ease, opacity .32s ease; animation: none; }
   .reveal.opening .reveal-tip { opacity: 0; transition: opacity .2s ease; }
   .music {
     position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 14px;
@@ -231,6 +232,12 @@
   }
   .letter-card::-webkit-scrollbar { width: 0; height: 0; }
   .letter-layer.open .letter-card { transform: none; }
+  .letter-layer.from-envelope .letter-card { animation: cardUnfold .72s cubic-bezier(.16, .8, .28, 1) both; }
+  @keyframes cardUnfold {
+    0% { opacity: 0; transform: translateY(28px) scale(.72) rotate(-1.4deg); }
+    55% { opacity: 1; }
+    100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+  }
   .letter-cover {
     position: relative; width: 100%;
     aspect-ratio: 1224 / 699;
@@ -742,10 +749,10 @@
     const aCol4 = warmBase ? mix(aBase, [120, 200, 180], 0.42) : mix(aBase, [66, 255, 198], 0.45);
     const aCol5 = warmBase ? mix(aBase, [255, 230, 190], 0.5) : mix(aBase, [255, 196, 232], 0.45);
     bg.aurora = [
-      { color: aCol1, y: 0.24, amp: 0.025, speed: 0.05, width: 0.062, alpha: 0.13, seed: 0.0 },
-      { color: aCol2, y: 0.285, amp: 0.03, speed: 0.042, width: 0.068, alpha: 0.11, seed: 1.7 },
-      { color: aCol3, y: 0.33, amp: 0.03, speed: 0.058, width: 0.052, alpha: 0.08, seed: 3.1 },
-      { color: aCol4, y: 0.3, amp: 0.022, speed: 0.068, width: 0.046, alpha: 0.065, seed: 4.4 },
+      { color: aCol1, y: 0.24, amp: 0.025, speed: 0.05, width: 0.066, alpha: 0.17, seed: 0.0 },
+      { color: aCol2, y: 0.285, amp: 0.03, speed: 0.042, width: 0.072, alpha: 0.145, seed: 1.7 },
+      { color: aCol3, y: 0.33, amp: 0.03, speed: 0.058, width: 0.055, alpha: 0.105, seed: 3.1 },
+      { color: aCol4, y: 0.3, amp: 0.022, speed: 0.068, width: 0.048, alpha: 0.085, seed: 4.4 },
     ];
     for (const band of bg.aurora) {
       const g = ctx.createLinearGradient(0, H * (band.y - band.amp * 3.2), 0, H * (band.y + band.amp * 3.2));
@@ -804,8 +811,8 @@
         const r = wBand * (0.42 + 0.45 * Math.random());
         const col = i % 4 === 0 ? colB : (i % 5 === 0 ? colC : colA);
         const bl = g.createRadialGradient(bx, by, 0, bx, by, r);
-        bl.addColorStop(0, rgba(col, 0.16));
-        bl.addColorStop(0.5, rgba(col, 0.07));
+        bl.addColorStop(0, rgba(col, 0.19));
+        bl.addColorStop(0.5, rgba(col, 0.09));
         bl.addColorStop(1, rgba(col, 0));
         g.fillStyle = bl;
         g.beginPath();
@@ -817,7 +824,7 @@
         const gy2 = bh * 0.5 + (Math.random() + Math.random() + Math.random() - 1.5) * wBand * 0.5;
         const rr = Math.random() < 0.9 ? 0.4 + Math.random() * 0.7 : 1.1 + Math.random() * 0.9;
         const col = Math.random() < 0.16 ? [255, 228, 184] : (Math.random() < 0.5 ? [196, 218, 255] : [255, 255, 255]);
-        g.fillStyle = rgba(col, 0.14 + Math.random() * 0.52);
+        g.fillStyle = rgba(col, 0.18 + Math.random() * 0.54);
         g.beginPath();
         g.arc(bx, gy2, rr, 0, TAU);
         g.fill();
@@ -845,16 +852,16 @@
       g.scale(dpr, dpr);
       g.translate(0, -bg.mTop);
       const ridgeDefs = [
-        { base: 0.802, height: 0.115, seed: 0.6, alpha: 0.36, rim: mix([206, 226, 255], pal.aurora, 0.28), rimAlpha: 0.34 },
-        { base: 0.826, height: 0.085, seed: 2.9, alpha: 0.46, rim: mix([196, 218, 255], pal.aurora, 0.22), rimAlpha: 0.24 },
-        { base: 0.848, height: 0.058, seed: 5.1, alpha: 0.6, rim: mix([186, 210, 250], pal.aurora, 0.2), rimAlpha: 0.16 },
+        { base: 0.802, height: 0.128, seed: 0.6, alpha: 0.36, rim: mix([206, 226, 255], pal.aurora, 0.28), rimAlpha: 0.4 },
+        { base: 0.826, height: 0.096, seed: 2.9, alpha: 0.46, rim: mix([196, 218, 255], pal.aurora, 0.22), rimAlpha: 0.29 },
+        { base: 0.848, height: 0.068, seed: 5.1, alpha: 0.6, rim: mix([186, 210, 250], pal.aurora, 0.2), rimAlpha: 0.2 },
       ];
       for (const d of ridgeDefs) {
         const pts = [];
         const step = Math.max(9, W / 38);
         for (let x = -step; x <= W + step; x += step) {
           const n = Math.sin(x / (W * 0.19) + d.seed) * 0.54 + Math.sin(x / (W * 0.082) + d.seed * 2.3) * 0.3 + Math.sin(x / (W * 0.038) + d.seed * 4.7) * 0.16;
-          pts.push({ x, y: H * d.base - (0.5 + 0.5 * n) * H * d.height });
+          pts.push({ x, y: H * d.base - Math.pow(0.5 + 0.5 * n, 1.3) * H * d.height });
         }
         const color = mix(d.alpha > 0.5 ? bgDeep : bgDark, [86, 112, 176], 0.34);
         const grad = g.createLinearGradient(0, H * d.base - H * 0.12, 0, H * 0.95);
@@ -880,7 +887,7 @@
         g.lineWidth = 5.5;
         g.stroke();
         g.strokeStyle = rgba(d.rim, d.rimAlpha);
-        g.lineWidth = 1.15;
+        g.lineWidth = 1.3;
         g.stroke();
         g.restore();
       }
@@ -898,7 +905,7 @@
         const y = 58 + Math.random() * 46;
         const r = 64 + Math.random() * 92;
         const rg = g.createRadialGradient(x, y, 0, x, y, r);
-        rg.addColorStop(0, rgba(base, 0.1 + Math.random() * 0.06));
+        rg.addColorStop(0, rgba(base, 0.12 + Math.random() * 0.07));
         rg.addColorStop(1, rgba(base, 0));
         g.fillStyle = rg;
         g.beginPath();
@@ -1034,7 +1041,7 @@
       const mhgt = H * 0.25;
       g.translate(W * 0.5, H * 0.33);
       g.rotate(-0.6);
-      g.globalAlpha = 0.88;
+      g.globalAlpha = 1;
       g.drawImage(bg.milky, -mlen / 2, -mhgt / 2, mlen, mhgt);
       g.restore();
 
@@ -1045,7 +1052,7 @@
       /* faint afterglow behind the tree */
       g.save();
       g.globalCompositeOperation = 'lighter';
-      g.globalAlpha = 0.34;
+      g.globalAlpha = 0.38;
       const nrw = W * 0.8;
       const nrh = H * 0.38;
       g.drawImage(bg.nebula, W / 2 - nrw / 2, H * 0.43 - nrh / 2, nrw, nrh);
@@ -1359,7 +1366,7 @@
       const w = W * (1.0 + i * 0.28);
       const h = H * (0.1 + i * 0.022);
       const x = ((i * 0.42 - 0.1) * W + Math.sin(time * (0.055 + i * 0.025) + i * 2.1) * W * 0.1) - w * 0.28;
-      ctx.globalAlpha = (0.3 - i * 0.09) * fade * (0.82 + 0.18 * Math.sin(time * 0.19 + i * 1.3));
+      ctx.globalAlpha = (0.34 - i * 0.1) * fade * (0.82 + 0.18 * Math.sin(time * 0.19 + i * 1.3));
       ctx.drawImage(bg.mist, x, yBase - h * 0.45 + i * H * 0.016, w, h);
     }
     ctx.restore();
@@ -2842,12 +2849,13 @@
     if (!revealOpen || letterOpen) return;
     if (revealEl === null) { openLetter(); return; }
     revealEl.classList.add('opening');
+    flashes.push({ x: W / 2, y: H * 0.46, age: 0, life: 0.55 });
     setTimeout(() => {
       revealOpen = false;
       revealEl.classList.remove('show', 'opening');
       revealEl.setAttribute('aria-hidden', 'true');
-      openLetter();
-    }, 210);
+      openLetter(true);
+    }, 300);
   }
 
   function smallHeartBurst(x, y) {
@@ -2868,12 +2876,16 @@
     flashes.push({ x, y, age: 0, life: 0.26 });
   }
 
-  function openLetter() {
+  function openLetter(fromEnvelope) {
     if (letterOpen) return;
     letterOpen = true;
     letterSeen = true;
     if (guideState === 'color' || guideState === 'gift') guideState = 'done';
     hideGuide();
+    if (fromEnvelope) {
+      letterLayer.classList.add('from-envelope');
+      setTimeout(() => letterLayer.classList.remove('from-envelope'), 950);
+    }
     letterLayer.classList.add('open');
     letterLayer.setAttribute('aria-hidden', 'false');
     if (!music.playing) startMusic();
