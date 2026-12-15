@@ -102,6 +102,92 @@
     margin-top: 1.5em; font-size: 11px; letter-spacing: .26em; opacity: .32;
     animation: breathe 4.5s ease-in-out infinite;
   }
+  body.guide-on .foot .hint { animation: none; opacity: 0; }
+
+  /* small guided prompt: "tap the screen" / "there is a letter" */
+  .guide {
+    position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 1.6vh);
+    transform: translateX(-50%) translateY(10px);
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 18px 9px 14px; border-radius: 999px;
+    background: rgba(8, 14, 24, .68);
+    border: 1px solid rgba(255, 224, 175, .32);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    color: #f8eeda; font-size: 13.5px; letter-spacing: .06em; white-space: nowrap;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .4), 0 0 20px rgba(255, 210, 150, .12);
+    opacity: 0; visibility: hidden; pointer-events: none; z-index: 26;
+    transition: opacity .5s ease, transform .5s ease, visibility .5s;
+  }
+  .guide.show { opacity: 1; visibility: visible; transform: translateX(-50%); }
+  .guide-tap { position: relative; width: 20px; height: 20px; flex: none; }
+  .guide-tap i { position: absolute; left: 50%; top: 50%; display: block; border-radius: 50%; }
+  .guide-tap .dot {
+    width: 8px; height: 8px; margin: -4px 0 0 -4px;
+    background: #ffe4b0; box-shadow: 0 0 10px rgba(255, 214, 150, .9);
+    animation: tapDot 1.9s ease-in-out infinite;
+  }
+  .guide-tap .ring {
+    width: 18px; height: 18px; margin: -9px 0 0 -9px;
+    border: 1px solid rgba(255, 224, 175, .75); opacity: 0;
+    animation: tapRing 1.9s ease-out infinite;
+  }
+  @keyframes tapRing { 0%, 16% { transform: scale(.3); opacity: 0; } 28% { opacity: .85; } 100% { transform: scale(1.9); opacity: 0; } }
+  @keyframes tapDot { 0%, 100% { transform: scale(1); } 30% { transform: scale(.7); } 56% { transform: scale(1); } }
+
+  /* the gift-box reveal: an envelope rises, then the letter */
+  .reveal {
+    position: fixed; inset: 0; z-index: 36;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    background: radial-gradient(60% 45% at 50% 52%, rgba(4, 8, 16, .18), rgba(3, 6, 12, .72));
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .36s ease, visibility .36s ease;
+  }
+  .reveal.show { opacity: 1; visibility: visible; pointer-events: auto; }
+  .env-stage { animation: envRise .7s cubic-bezier(.2, .8, .25, 1) both; }
+  @keyframes envRise {
+    0% { transform: translateY(150px) scale(.32) rotate(-9deg); opacity: 0; }
+    55% { opacity: 1; }
+    100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+  }
+  .envelope {
+    position: relative; width: 196px; height: 128px;
+    border-radius: 8px;
+    background: linear-gradient(160deg, #f7eedb 0%, #efe0c4 58%, #e6d3b1 100%);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, .55), 0 0 34px rgba(255, 210, 150, .22), inset 0 1px 0 rgba(255, 255, 255, .65);
+    animation: envBob 3.4s ease-in-out infinite;
+    cursor: pointer;
+  }
+  @keyframes envBob { 0%, 100% { transform: translateY(0) rotate(-1.6deg); } 50% { transform: translateY(-7px) rotate(1.2deg); } }
+  .env-flap {
+    position: absolute; left: 0; top: 0; width: 100%; height: 70%;
+    background: linear-gradient(170deg, #fff8ea 0%, #f2e6cf 60%, #e9d8b8 100%);
+    clip-path: polygon(0 0, 100% 0, 50% 96%);
+    border-radius: 8px 8px 0 0;
+    filter: drop-shadow(0 2px 2px rgba(120, 90, 40, .25));
+  }
+  .env-seal {
+    position: absolute; left: 50%; top: 52%;
+    width: 44px; height: 44px; margin: -22px 0 0 -22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif; font-size: 21px; font-weight: 700;
+    color: #ffe9c4;
+    background: radial-gradient(circle at 34% 30%, #e0554f 0%, #b8282c 46%, #7e1418 100%);
+    box-shadow: 0 3px 10px rgba(60, 10, 10, .5), inset 0 1px 2px rgba(255, 255, 255, .35), 0 0 0 3px rgba(255, 226, 180, .25);
+  }
+  .env-to {
+    position: absolute; left: 0; right: 0; bottom: 16px; text-align: center;
+    font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Songti SC", serif;
+    font-size: 17px; letter-spacing: .14em; color: #6a4a26;
+  }
+  .reveal-tip {
+    font-size: 13px; letter-spacing: .18em; color: rgba(255, 236, 205, .82);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, .6);
+    animation: breathe 2.8s ease-in-out infinite;
+  }
+  .reveal.opening .envelope { transform: scale(1.14); opacity: 0; transition: transform .22s ease, opacity .22s ease; animation: none; }
+  .reveal.opening .reveal-tip { opacity: 0; transition: opacity .2s ease; }
   .music {
     position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 14px;
     width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255, 236, 205, .22);
@@ -220,6 +306,20 @@
   <div class="hint" id="hint">轻点开音乐 · 再点换颜色 · <span id="themeName">noël</span></div>
 </div>
 <button class="music off" id="music" aria-label="音乐开关">♪</button>
+<div class="guide" id="guide" aria-hidden="true">
+  <span class="guide-tap" aria-hidden="true"><i class="ring"></i><i class="dot"></i></span>
+  <span id="guideText"></span>
+</div>
+<div class="reveal" id="reveal" aria-hidden="true" role="button" aria-label="拆开信">
+  <div class="env-stage">
+    <div class="envelope" id="envelope">
+      <span class="env-flap"></span>
+      <span class="env-seal">梦</span>
+      <span class="env-to">雪翔 亲启</span>
+    </div>
+  </div>
+  <div class="reveal-tip">轻点信封，拆开信</div>
+</div>
 <div class="letter-layer" id="letterLayer" aria-hidden="true">
   <div class="letter-card" role="dialog" aria-modal="true" aria-label="给你的一封信">
     <div class="letter-cover" aria-hidden="true"></div>
@@ -1763,8 +1863,9 @@
     if (fade <= 0) return;
     ctx.save();
     ctx.globalAlpha = fade;
-    if (time > 12.2) {
-      const k = clamp01((time - 12.2) / 1.6);
+    const unlockK = letterUnlocked ? clamp01((time - giftUnlockTime) / 1.6) : 0;
+    if (unlockK > 0) {
+      const k = unlockK;
       const pulse = 0.5 + 0.5 * Math.sin(time * 2.2);
       const baseY = H * 0.858;
       const gx = W / 2;
@@ -1790,12 +1891,14 @@
       ctx.stroke();
       ctx.restore();
     }
-    for (const gft of giftData) {
+    for (let gi = 0; gi < giftData.length; gi += 1) {
+      const gft = giftData[gi];
       const w = gft.w;
       const h = gft.h;
       ctx.save();
-      ctx.translate(gft.x, gft.y);
-      ctx.rotate(gft.tilt);
+      const bob = unlockK * 2.6 * Math.sin(time * 2.6 + gi * 1.9);
+      ctx.translate(gft.x, gft.y + bob);
+      ctx.rotate(gft.tilt + unlockK * 0.04 * Math.sin(time * 2.1 + gi));
       const body = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
       body.addColorStop(0, 'rgba(120,26,30,0.95)');
       body.addColorStop(0.5, 'rgba(186,48,52,0.98)');
@@ -2300,10 +2403,12 @@
 
     driveWriting(time);
 
-    if (!letterUnlocked && time > 12.2) {
-      letterUnlocked = true;
-      updateHint();
+    fullTime = time;
+    if (guideState === 'none' && time > 11.8) {
+      if (paletteTaps > 0) enterGiftGuide();
+      else enterColorGuide();
     }
+    if (guideState === 'color' && time > 18.5) enterGiftGuide();
 
     requestAnimationFrame(frame);
   }
@@ -2542,10 +2647,18 @@
 
   /* The song is the only music. No synthesised fallback: if the file cannot
      start we simply try again on the next tap. */
-  const fileEl = new Audio('music.mp3');
+  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+  const fileEl = new Audio();
   fileEl.loop = true;
   fileEl.volume = 0.85;
   fileEl.preload = 'auto';
+  let fileSrcReady = false;
+  function ensureFileSrc() {
+    if (fileSrcReady) return;
+    fileSrcReady = true;
+    fileEl.src = 'music.mp3';
+    try { fileEl.load(); } catch (err) { /* ignore */ }
+  }
   let fileBroken = false;
   let fileRetries = 0;
   fileEl.addEventListener('error', () => {
@@ -2596,6 +2709,7 @@
 
   function playFile() {
     if (fileBroken) return;
+    ensureFileSrc();
     const p = fileEl.play();
     if (p && p.then) {
       p.then(() => {
@@ -2637,9 +2751,17 @@
 
   const letterLayer = document.getElementById('letterLayer');
   const letterClose = document.getElementById('letterClose');
+  const guideEl = document.getElementById('guide');
+  const guideText = document.getElementById('guideText');
+  const revealEl = document.getElementById('reveal');
   let letterOpen = false;
   let letterUnlocked = false;
   let letterSeen = false;
+  let guideState = 'none';        /* none | color | gift | done */
+  let paletteTaps = 0;
+  let fullTime = 0;
+  let giftUnlockTime = 0;
+  let revealOpen = false;
 
   function updateHint() {
     const tn = document.getElementById('themeName');
@@ -2656,6 +2778,76 @@
     if (tn !== null) tn.style.display = '';
     if (music.playing) setHint('轻点换一种颜色 · ');
     else setHint('轻点开音乐 · 再点换颜色 · ');
+  }
+
+  /* --- guided discovery: tap the sky for a new colour, then the gift box --- */
+  function showGuide(kind) {
+    if (guideEl === null || guideText === null) return;
+    guideText.textContent = kind === 'color'
+      ? '点一下屏幕 · 换一种颜色'
+      : '树下的礼物盒里 · 藏着一封信';
+    guideEl.classList.add('show');
+    guideEl.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('guide-on');
+  }
+
+  function hideGuide() {
+    if (guideEl === null) return;
+    guideEl.classList.remove('show');
+    guideEl.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('guide-on');
+  }
+
+  function enterColorGuide() {
+    if (guideState !== 'none') return;
+    guideState = 'color';
+    showGuide('color');
+  }
+
+  function enterGiftGuide() {
+    if (guideState === 'gift' || guideState === 'done') return;
+    guideState = 'gift';
+    letterUnlocked = true;
+    giftUnlockTime = fullTime;
+    updateHint();
+    if (!letterSeen) showGuide('gift');
+  }
+
+  /* --- gift box → envelope rises → letter --- */
+  function startReveal() {
+    if (revealOpen || letterOpen || revealEl === null) return;
+    revealOpen = true;
+    hideGuide();
+    const gx = W / 2;
+    const gy = H * 0.83;
+    for (let i = 0; i < 26; i += 1) {
+      const a = -Math.PI / 2 + rnd(-0.95, 0.95);
+      const sp = rnd(60, 190);
+      sparks.push({
+        x: gx + rnd(-42, 42), y: gy + rnd(-8, 8),
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: rnd(0.5, 1.0), age: 0,
+        color: i % 3 === 0 ? [255, 226, 170] : (i % 3 === 1 ? [255, 170, 200] : [255, 250, 238]),
+        size: rnd(0.9, 1.9),
+      });
+    }
+    flashes.push({ x: gx, y: gy, age: 0, life: 0.4 });
+    revealEl.classList.remove('opening');
+    revealEl.classList.add('show');
+    revealEl.setAttribute('aria-hidden', 'false');
+    if (!music.playing) startMusic();
+  }
+
+  function openFromReveal() {
+    if (!revealOpen || letterOpen) return;
+    if (revealEl === null) { openLetter(); return; }
+    revealEl.classList.add('opening');
+    setTimeout(() => {
+      revealOpen = false;
+      revealEl.classList.remove('show', 'opening');
+      revealEl.setAttribute('aria-hidden', 'true');
+      openLetter();
+    }, 210);
   }
 
   function smallHeartBurst(x, y) {
@@ -2680,6 +2872,8 @@
     if (letterOpen) return;
     letterOpen = true;
     letterSeen = true;
+    if (guideState === 'color' || guideState === 'gift') guideState = 'done';
+    hideGuide();
     letterLayer.classList.add('open');
     letterLayer.setAttribute('aria-hidden', 'false');
     if (!music.playing) startMusic();
@@ -2714,8 +2908,20 @@
       if (event.target === letterLayer) closeLetter();
     });
   }
+  if (revealEl !== null) {
+    revealEl.addEventListener('click', (event) => {
+      event.stopPropagation();
+      openFromReveal();
+    });
+  }
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && letterOpen) closeLetter();
+    if (event.key !== 'Escape') return;
+    if (letterOpen) closeLetter();
+    else if (revealOpen && revealEl !== null) {
+      revealOpen = false;
+      revealEl.classList.remove('show', 'opening');
+      revealEl.setAttribute('aria-hidden', 'true');
+    }
   });
 
   /* -------------------------------- gestures ------------------------------- */
@@ -2731,7 +2937,7 @@
 
   function onPress(event) {
     if (event.target === musicButton) return;
-    if (event.target && event.target.closest && event.target.closest('#letterLayer')) return;
+    if (event.target && event.target.closest && event.target.closest('#letterLayer, #reveal')) return;
     if (!music.playing) startMusic();
     const point = pointOf(event);
     drag.active = true;
@@ -2762,7 +2968,8 @@
     if (letterUnlocked) {
       const inGift = drag.y > H * 0.775 && drag.y < H * 0.93 && Math.abs(drag.x - W / 2) < W * 0.34;
       if (inGift) {
-        openLetter();
+        if (letterSeen) openLetter();
+        else startReveal();
         return;
       }
     }
@@ -2789,6 +2996,12 @@
       });
     }
     flashes.push({ x: drag.x, y: drag.y, age: 0, life: 0.32 });
+    paletteTaps += 1;
+    if (guideState === 'color') {
+      setTimeout(() => {
+        if (guideState === 'color' && !letterOpen && !revealOpen) enterGiftGuide();
+      }, 900);
+    }
   }
 
   const pointer = Boolean(window.PointerEvent);
@@ -2815,20 +3028,23 @@
   if (curtainEl !== null) setTimeout(() => curtainEl.classList.add('gone'), 150);
 
   /* Browsers only allow sound without a gesture in some cases (a tap that opened
-     the page, a site the user already played on). Try it, and fall back to the
-     first touch when the context stays suspended. */
-  setTimeout(() => {
-    if (music.playing) return;
-    startMusic();
+     the page, a site the user already played on). On desktop, try it early; on
+     phones stay silent until the first tap so the 3MB track is not pulled down
+     before a gesture exists. */
+  if (!isTouchDevice) {
     setTimeout(() => {
-    if (music.ctx !== null && music.ctx.state !== 'running') {
-      music.playing = false;
-      musicButton.classList.add('off');
-      stopSynth();
-      updateHint();
-    }
-    }, 700);
-  }, 400);
+      if (music.playing) return;
+      startMusic();
+      setTimeout(() => {
+        if (music.ctx !== null && music.ctx.state !== 'running') {
+          music.playing = false;
+          musicButton.classList.add('off');
+          stopSynth();
+          updateHint();
+        }
+      }, 700);
+    }, 400);
+  }
 })();
 </script>
 </body>
