@@ -1,11 +1,45 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="fonts-off">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#04070b">
-<title>给王雪翔的圣诞礼物 · Merry Christmas</title>
-<meta name="description" content="Merry Christmas, 王雪翔。">
+<title>给雪翔的圣诞礼物 · Merry Christmas</title>
+<meta name="description" content="Merry Christmas, 雪翔。">
+<script>
+  /* Start the music as early as possible inside WeChat: its in-app browser
+     fires WeixinJSBridgeReady, and play() called from that event is allowed
+     without a tap. Listening from <head> means a slow first load can miss it. */
+  (function () {
+    /* Create the audio element right here, before the page body is parsed:
+       the track starts downloading at once and WeChat's bridge can start it
+       the moment it is ready, without waiting for the big script at the end. */
+    var a = new Audio();
+    a.preload = 'auto';
+    a.loop = true;
+    a.volume = 0.85;
+    a.src = 'music.mp3';
+    window.__bgmEl = a;
+    window.__bgmStarted = false;
+    function tryPlay() {
+      if (a.paused) {
+        var p = a.play();
+        if (p && p.then) p.then(function () { window.__bgmStarted = true; }).catch(function () {});
+        else window.__bgmStarted = true;
+      }
+    }
+    window.__bgmTryPlay = tryPlay;
+    document.addEventListener('WeixinJSBridgeReady', function () {
+      window.__bgmBridgeReady = true;
+      tryPlay();
+      try {
+        if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
+          window.WeixinJSBridge.invoke('getNetworkType', {}, tryPlay);
+        }
+      } catch (e) { /* ignore */ }
+    }, false);
+  })();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -428,8 +462,13 @@
   .letter-cover {
     position: relative; width: 100%;
     aspect-ratio: 1224 / 699;
-    background: #071020 url('letter-kid.webp') center / cover no-repeat;
+    background: #071020;
     border-radius: 9px 9px 0 0;
+    overflow: hidden;
+  }
+  .letter-cover canvas {
+    position: absolute; inset: 0; display: block;
+    width: 100%; height: 100%;
   }
   .letter-cover::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -501,6 +540,12 @@
     .letter-hello { font-size: 18px; }
     .letter-sign { font-size: 16px; margin-top: 12px !important; }
   }
+  /* before the web fonts / cover image are fetched (first ~2s) keep system
+     fallbacks so the audio download gets the bandwidth first */
+  html.fonts-off .hand-line.two span { font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Songti SC", serif; }
+  html.fonts-off .letter-kicker { font-family: "Segoe Script", "Brush Script MT", "Snell Roundhand", "Dancing Script", cursive; }
+  html.fonts-off .letter-body,
+  html.fonts-off .letter-sign { font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", serif; }
   .letter-close {
     position: fixed; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 12px);
     width: 36px; height: 36px; border-radius: 50%;
@@ -518,7 +563,7 @@
 <div class="vignette"></div>
 <div class="hand">
   <div class="hand-line one"><span>Merry Christmas</span></div>
-  <div class="hand-line two"><span>送给王雪翔同学的圣诞礼物</span></div>
+<div class="hand-line two"><span>给雪翔的圣诞礼物</span></div>
 </div>
 <div class="pen" id="pen"></div>
 <div class="foot">
@@ -542,7 +587,7 @@
 </div>
 <div class="letter-layer" id="letterLayer" aria-hidden="true">
   <div class="letter-card" role="dialog" aria-modal="true" aria-label="给你的一封信">
-    <div class="letter-cover" aria-hidden="true"></div>
+<div class="letter-cover" aria-hidden="true"><canvas id="coverCanvas"></canvas></div>
     <div class="letter-sheet">
       <div class="letter-kicker">Merry Christmas</div>
       <div class="letter-rule">✦</div>
@@ -2869,7 +2914,7 @@
 
   /* The song is the only music. No synthesised fallback: if the file cannot
      start we simply try again on the next tap. */
-  const fileEl = new Audio();
+  const fileEl = window.__bgmEl || new Audio();
   fileEl.loop = true;
   fileEl.volume = 0.85;
   fileEl.preload = 'auto';
@@ -2877,8 +2922,21 @@
   function ensureFileSrc() {
     if (fileSrcReady) return;
     fileSrcReady = true;
-    fileEl.src = 'music.mp3';
-    try { fileEl.load(); } catch (err) { /* ignore */ }
+    if (!fileEl.getAttribute('src')) {
+      fileEl.src = 'music.mp3';
+      try { fileEl.load(); } catch (err) { /* ignore */ }
+    }
+  }
+  /* Web fonts and the cover illustration are fetched a moment after the music
+     starts, so on a cold first load the audio gets the bandwidth first. */
+  let assetsStarted = false;
+  function startAssets() {
+    if (assetsStarted) return;
+    assetsStarted = true;
+    document.documentElement.classList.remove('fonts-off');
+    const coverEl = document.querySelector('.letter-cover');
+    if (coverEl) coverEl.style.backgroundImage = "url('letter-kid.webp')";
+    if (window.coverFx && window.coverFx.preload) window.coverFx.preload();
   }
   let fileBroken = false;
   let fileRetries = 0;
@@ -2937,6 +2995,7 @@
         music.useFile = true;
         music.el = fileEl;
         setupAnalyser();
+        setTimeout(startAssets, 200);
       }).catch(() => {
         /* autoplay blocked: mark it off so the next tap retries */
         music.playing = false;
@@ -3103,6 +3162,7 @@
     letterLayer.classList.add('open');
     letterLayer.setAttribute('aria-hidden', 'false');
     if (!music.playing) startMusic();
+    if (window.coverFx && window.coverFx.start) window.coverFx.start();
     updateHint();
   }
 
@@ -3111,6 +3171,7 @@
     letterOpen = false;
     letterLayer.classList.remove('open');
     letterLayer.setAttribute('aria-hidden', 'true');
+    if (window.coverFx && window.coverFx.stop) window.coverFx.stop();
     updateHint();
     /* a small heart, just for the moment the letter closes */
     setTimeout(() => smallHeartBurst(W / 2, H * 0.4), 220);
@@ -3247,19 +3308,11 @@
   window.addEventListener('resize', resize, { passive: true });
   window.addEventListener('orientationchange', () => setTimeout(resize, 180), { passive: true });
 
-  resize();
-  requestAnimationFrame(frame);
-
-  const curtainEl = document.getElementById('curtain');
-  if (curtainEl !== null) setTimeout(() => curtainEl.classList.add('gone'), 150);
-
   /* Start the music as early as the browser allows:
-     - desktop browsers (and some mobile ones) allow play() straight away;
-     - WeChat's in-app browser fires WeixinJSBridgeReady, and play() from there
-       is allowed — that is how H5 pages autoplay music inside WeChat;
-     - wherever the browser still blocks it, the first tap starts the music; the
-       file is already downloading from the moment the page opens, so it starts
-       without a buffering pause. */
+     - the <audio id="bgm"> element sits at the very top of <body>, so the file
+       starts downloading while the rest of the page is still parsing;
+     - the <head> script already called play() when WeChat's bridge became ready;
+     - here we try again for desktop browsers, and the first tap is the fallback. */
   function autoStartMusic() {
     if (music.playing) return;
     startMusic();
@@ -3267,17 +3320,348 @@
   ensureFileSrc();
   try { autoStartMusic(); } catch (err) { /* ignore */ }
   setTimeout(autoStartMusic, 60);
-  document.addEventListener('WeixinJSBridgeReady', () => {
+  setTimeout(startAssets, 2500);
+  function bridgeAutoStart() {
     autoStartMusic();
     try {
       if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
         window.WeixinJSBridge.invoke('getNetworkType', {}, () => autoStartMusic());
       }
     } catch (err) { /* ignore */ }
-  }, false);
-  if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
-    try { window.WeixinJSBridge.invoke('getNetworkType', {}, () => autoStartMusic()); } catch (err) { /* ignore */ }
   }
+  document.addEventListener('WeixinJSBridgeReady', bridgeAutoStart, false);
+  if (window.__bgmBridgeReady || (window.WeixinJSBridge && window.WeixinJSBridge.invoke)) bridgeAutoStart();
+  [350, 900, 1700].forEach((t) => setTimeout(() => {
+    if (music.playing) return;
+    try {
+      if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
+        window.WeixinJSBridge.invoke('getNetworkType', {}, () => autoStartMusic());
+      }
+    } catch (err) { /* ignore */ }
+  }, t));
+
+  resize();
+  requestAnimationFrame(frame);
+
+  const curtainEl = document.getElementById('curtain');
+  if (curtainEl !== null) setTimeout(() => curtainEl.classList.add('gone'), 150);
+})();
+</script>
+<script>
+/* Letter cover: make the Kaitou Kid illustration feel alive.
+   - doves fly across (flapping wings, bobbing)
+   - moonlight / Kid aura breathe, the monocle glints periodically
+   - drifting snow + feathers + twinkling stars + a soft light sweep
+   - a very slow ken-burns sway so the whole picture feels alive */
+(function () {
+  const cover = document.querySelector('.letter-cover');
+  const cv = document.getElementById('coverCanvas');
+  if (!cover || !cv) return;
+  const ctx = cv.getContext('2d');
+  const SRC = window.__COVER_SRC || 'letter-kid.webp';
+  const TAU = Math.PI * 2;
+
+  const img = new Image();
+  let imgOk = false;
+  img.onload = function () { imgOk = true; IW = img.naturalWidth || IW; IH = img.naturalHeight || IH; };
+  function preload() { if (!img.src) img.src = SRC; }
+
+  let IW = 1224, IH = 699;
+  let W = 0, H = 0, DPR = 1, S = 1;
+  let running = false, raf = 0, t0 = 0, last = 0;
+  const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function rng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a += 0x6D2B79F5;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const R = rng(20261225);
+
+  let flakes = [], stars = [], feathers = [], doves = [];
+  let nextDove = 0;
+
+  function build() {
+    let i;
+    flakes = [];
+    for (i = 0; i < 18; i += 1) {
+      flakes.push({ x: R(), y: R(), r: 0.5 + R() * 1.3, vy: 0.008 + R() * 0.02, ph: R() * TAU, sp: 0.6 + R() * 1.3, a: 0.2 + R() * 0.45, dx: (R() - 0.5) * 0.03 });
+    }
+    stars = [];
+    for (i = 0; i < 16; i += 1) {
+      stars.push({ x: R(), y: R() * 0.62, r: 0.5 + R() * 1.1, ph: R() * TAU, sp: 0.6 + R() * 1.7 });
+    }
+    feathers = [
+      { x: 0.14, y: 0.12, vy: 0.016, sw: 0.06, ph: 0.4, rot: -0.5, s: 10 },
+      { x: 0.84, y: 0.28, vy: 0.012, sw: 0.045, ph: 2.2, rot: 0.6, s: 7.5 },
+    ];
+  }
+
+  function resize() {
+    const w = cover.offsetWidth, h = cover.offsetHeight;
+    if (w < 10 || h < 10) return false;
+    W = w; H = h;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    S = Math.max(W / IW, H / IH);
+    return true;
+  }
+
+  function addDove(x, y, dir, sp) {
+    doves.push({
+      x, baseY: y, dir,
+      sp: sp || (0.065 + R() * 0.05),
+      bob: 0.018 + R() * 0.028,
+      bobPh: R() * TAU, bobSp: 0.6 + R() * 0.7,
+      s: 0.8 + R() * 0.5,
+      flap: 6.5 + R() * 3.5,
+      flapPh: R() * TAU,
+    });
+  }
+  function spawnFromEdge() {
+    const dir = R() < 0.5 ? 1 : -1;
+    addDove(dir > 0 ? -0.16 : 1.16, 0.09 + R() * 0.44, dir);
+  }
+
+  function update(dt) {
+    nextDove -= dt;
+    if (nextDove <= 0 && doves.length < 4) { nextDove = 3.2 + R() * 3.4; spawnFromEdge(); }
+    for (let i = doves.length - 1; i >= 0; i -= 1) {
+      const d = doves[i];
+      d.x += d.dir * d.sp * dt;
+      if (d.x < -0.24 || d.x > 1.24) doves.splice(i, 1);
+    }
+  }
+
+  function drawWing(u, k) {
+    const a = u * k;
+    const ang = -0.3 - 0.9 * (1 - a);
+    ctx.save();
+    ctx.translate(1.4, -1.3);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(0, 2.2);
+    ctx.quadraticCurveTo(5.4, -3.6, 0.8, -15.5);
+    ctx.quadraticCurveTo(-5.4, -7.6, -3.4, 2.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawDove(d, t) {
+    const y = (d.baseY + Math.sin(t * d.bobSp + d.bobPh) * d.bob) * H;
+    const x = d.x * W;
+    const sc = d.s * Math.max(0.72, W / 357) * 0.95;
+    const u = Math.sin(t * d.flap + d.flapPh);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sc * d.dir, sc);
+    ctx.rotate(-0.14 + Math.sin(t * d.bobSp + d.bobPh) * 0.12);
+    ctx.shadowColor = 'rgba(196, 224, 255, 0.9)';
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = 'rgba(246, 251, 255, 0.96)';
+
+    /* far wing */
+    ctx.globalAlpha = 0.6;
+    drawWing(u + 0.5, 0.72);
+    /* body */
+    ctx.globalAlpha = 0.97;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 8.2, 3.1, -0.1, 0, TAU);
+    ctx.fill();
+    /* head */
+    ctx.beginPath();
+    ctx.arc(8.4, -1.9, 2.5, 0, TAU);
+    ctx.fill();
+    /* beak */
+    ctx.beginPath();
+    ctx.moveTo(10.3, -2.6);
+    ctx.lineTo(13.8, -1.5);
+    ctx.lineTo(10.4, -0.9);
+    ctx.closePath();
+    ctx.fill();
+    /* tail */
+    ctx.beginPath();
+    ctx.moveTo(-6.6, -1.3);
+    ctx.lineTo(-14.8, -1.1);
+    ctx.lineTo(-13.2, 1.9);
+    ctx.lineTo(-6.0, 1.4);
+    ctx.closePath();
+    ctx.fill();
+    /* near wing */
+    ctx.globalAlpha = 1;
+    drawWing(u, 1.0);
+    ctx.restore();
+  }
+
+  function drawFeather(f, t) {
+    const y = ((f.y + t * f.vy) % 1.12) * H;
+    const x = (f.x + Math.sin(t * f.sw * 2.2 + f.ph) * 0.055) * W;
+    const rot = f.rot + Math.sin(t * f.sw * 2.2 + f.ph) * 0.55;
+    const s = f.s * Math.max(0.8, W / 357);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalAlpha = 0.62;
+    ctx.fillStyle = 'rgba(242, 248, 255, 0.95)';
+    ctx.shadowColor = 'rgba(190, 220, 255, 0.7)';
+    ctx.shadowBlur = 5;
+    ctx.beginPath();
+    ctx.moveTo(-s, 0);
+    ctx.bezierCurveTo(-s * 0.4, -s * 0.62, s * 0.5, -s * 0.5, s, -s * 0.05);
+    ctx.bezierCurveTo(s * 0.4, s * 0.42, -s * 0.5, s * 0.36, -s, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function imgSpace(t) {
+    const zoom = 1.032 + 0.032 * (0.5 - 0.5 * Math.cos(t * 0.17));
+    const panX = Math.sin(t * 0.12) * IW * 0.008;
+    const panY = Math.cos(t * 0.14 + 1.0) * IH * 0.01;
+    const sway = Math.sin(t * 0.1) * 0.006;
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate(sway);
+    ctx.scale(S * zoom, S * zoom);
+    ctx.translate(-IW / 2 + panX, -IH / 2 + panY);
+  }
+
+  function drawScene(t) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#071020';
+    ctx.fillRect(0, 0, W, H);
+
+    /* image + light effects, in image space */
+    imgSpace(t);
+    if (imgOk) ctx.drawImage(img, 0, 0, IW, IH);
+    ctx.globalCompositeOperation = 'lighter';
+    /* moon halo breathing */
+    const mo = 0.5 + 0.5 * Math.sin(t * 0.9);
+    let g = ctx.createRadialGradient(545, 145, 30, 545, 145, 265);
+    g.addColorStop(0, 'rgba(206, 228, 255, ' + (0.05 + 0.05 * mo).toFixed(3) + ')');
+    g.addColorStop(0.42, 'rgba(150, 190, 255, ' + (0.03 + 0.025 * mo).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(120, 160, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(545, 145, 265, 0, TAU); ctx.fill();
+    /* soft aura around Kid */
+    const ka = 0.5 + 0.5 * Math.sin(t * 0.7 + 1.2);
+    g = ctx.createRadialGradient(650, 330, 20, 650, 330, 330);
+    g.addColorStop(0, 'rgba(200, 226, 255, ' + (0.022 + 0.032 * ka).toFixed(3) + ')');
+    g.addColorStop(0.5, 'rgba(150, 190, 255, ' + (0.013 + 0.014 * ka).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(140, 180, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(650, 330, 330, 0, TAU); ctx.fill();
+    /* monocle glint every 3s */
+    const cyc = t % 3.0;
+    if (cyc < 0.78) {
+      const k = Math.sin((cyc / 0.78) * Math.PI);
+      const cx = 659, cy = 172;
+      g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 80);
+      g.addColorStop(0, 'rgba(236, 246, 255, ' + (0.55 * k).toFixed(3) + ')');
+      g.addColorStop(0.35, 'rgba(182, 216, 255, ' + (0.24 * k).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(160, 200, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cx, cy, 80, 0, TAU); ctx.fill();
+      const len = 22 + 26 * k;
+      ctx.strokeStyle = 'rgba(255, 255, 255, ' + (0.92 * k).toFixed(3) + ')';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - len, cy); ctx.lineTo(cx + len, cy);
+      ctx.moveTo(cx, cy - len * 0.82); ctx.lineTo(cx, cy + len * 0.82);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    /* light sweep + snow + stars + feathers + doves, in css pixels */
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const ph = (t % 7.5) / 7.5;
+    const sx = -W * 0.55 + ph * W * 2.1;
+    g = ctx.createLinearGradient(sx, 0, sx + W * 0.42, H * 0.85);
+    g.addColorStop(0, 'rgba(190, 220, 255, 0)');
+    g.addColorStop(0.5, 'rgba(200, 226, 255, 0.06)');
+    g.addColorStop(1, 'rgba(190, 220, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    for (let i = 0; i < stars.length; i += 1) {
+      const st = stars[i];
+      const tw = 0.5 + 0.5 * Math.sin(t * st.sp + st.ph);
+      ctx.globalAlpha = 0.16 + 0.62 * tw * tw;
+      ctx.fillStyle = 'rgba(226, 240, 255, 1)';
+      ctx.beginPath();
+      ctx.arc(st.x * W, st.y * H, st.r, 0, TAU);
+      ctx.fill();
+      if (st.r > 1.1) {
+        ctx.strokeStyle = 'rgba(226, 240, 255, 0.6)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(st.x * W - st.r * 2.6, st.y * H); ctx.lineTo(st.x * W + st.r * 2.6, st.y * H);
+        ctx.moveTo(st.x * W, st.y * H - st.r * 2.6); ctx.lineTo(st.x * W, st.y * H + st.r * 2.6);
+        ctx.stroke();
+      }
+    }
+    for (let i = 0; i < flakes.length; i += 1) {
+      const f = flakes[i];
+      const fy = ((f.y + t * f.vy) % 1) * H;
+      const fx = (((f.x + t * f.dx * 0.02) % 1) + 1) % 1 * W + Math.sin(t * f.sp * 0.5 + f.ph) * 5;
+      ctx.globalAlpha = f.a * (0.5 + 0.5 * Math.sin(t * f.sp + f.ph));
+      ctx.fillStyle = 'rgba(236, 245, 255, 1)';
+      ctx.beginPath();
+      ctx.arc(fx, fy, f.r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    for (let i = 0; i < feathers.length; i += 1) drawFeather(feathers[i], t);
+    for (let i = 0; i < doves.length; i += 1) drawDove(doves[i], t);
+  }
+
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const t = (now - t0) / 1000 + 0.6;
+    update(dt);
+    drawScene(t);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function start() {
+    preload();
+    if (!resize()) { setTimeout(start, 120); return; }
+    if (running) return;
+    if (reduced) { drawScene(0.6); return; }
+    running = true;
+    t0 = performance.now();
+    last = t0;
+    doves = [];
+    addDove(0.42, 0.40, 1, 0.075);
+    addDove(0.64, 0.28, 1, 0.06);
+    addDove(0.9, 0.2, -1, 0.07);
+    nextDove = 1.8 + R() * 1.6;
+    raf = requestAnimationFrame(loop);
+  }
+
+  function stop() {
+    running = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  }
+
+  window.addEventListener('resize', function () { if (running) resize(); }, { passive: true });
+  build();
+  window.coverFx = { start: start, stop: stop, preload: preload };
+  setTimeout(preload, 2800);
 })();
 </script>
 </body>
