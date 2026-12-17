@@ -482,7 +482,7 @@
   .letter-sheet { padding: 0 24px; }
   .letter-kicker {
     margin: 8px 0 0; text-align: center;
-    font-family: "Great Vibes", "Segoe Script", "Brush Script MT", "Snell Roundhand", "Dancing Script", cursive;
+    font-family: "Segoe Script", "Brush Script MT", "Snell Roundhand", "Dancing Script", cursive;
     font-style: normal; font-size: clamp(27px, 8.2vw, 36px); font-weight: 400;
     line-height: 1.1;
     color: #ffdfae; letter-spacing: .015em;
@@ -498,7 +498,7 @@
   }
   .letter-rule::after { background: linear-gradient(90deg, rgba(180, 200, 240, .45), rgba(180, 200, 240, 0)); }
   .letter-body {
-    font-family: "Ma Shan Zheng", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", serif;
+    font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", serif;
     font-size: 16.5px; line-height: 1.9; letter-spacing: .045em;
     color: #f2ede2; text-align: left;
     text-shadow: 0 1px 8px rgba(0, 0, 0, .5);
@@ -522,7 +522,7 @@
   .letter-sign {
     margin: 14px 0 0 !important; text-align: right;
     text-indent: 0 !important;
-    font-family: "Ma Shan Zheng", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "Segoe Script", serif;
+    font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", serif;
     font-size: 17.5px; color: #ffd9a0;
     letter-spacing: .06em;
     text-shadow: 0 1px 10px rgba(0, 0, 0, .5);
@@ -550,6 +550,11 @@
   html.fonts-off .letter-kicker { font-family: "Segoe Script", "Brush Script MT", "Snell Roundhand", "Dancing Script", cursive; }
   html.fonts-off .letter-body,
   html.fonts-off .letter-sign { font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", serif; }
+  /* the handwritten face is only applied once every glyph it needs has loaded,
+     so the letter can never end up half handwritten / half fallback */
+  html.letter-font-ready .letter-kicker { font-family: "Great Vibes", "Segoe Script", "Brush Script MT", "Snell Roundhand", "Dancing Script", cursive; }
+  html.letter-font-ready .letter-body,
+  html.letter-font-ready .letter-sign { font-family: "Ma Shan Zheng", "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", serif; }
   .letter-close {
     position: fixed; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 12px);
     width: 36px; height: 36px; border-radius: 50%;
@@ -2931,6 +2936,24 @@
     const coverEl = document.querySelector('.letter-cover');
     if (coverEl) coverEl.style.backgroundImage = "url('letter-kid.webp')";
     if (window.coverFx && window.coverFx.preload) window.coverFx.preload();
+    /* load the letter fonts explicitly and only switch the letter over once
+       every glyph it needs is ready — otherwise a slow phone can show a mix of
+       the handwritten face and a fallback face, which looks warped */
+    if (document.fonts && document.fonts.load) {
+      let letterText = '';
+      const ps = document.querySelectorAll('.letter-body p');
+      for (let i = 0; i < ps.length; i += 1) letterText += ps[i].textContent || '';
+      const markReady = () => document.documentElement.classList.add('letter-font-ready');
+      Promise.all([
+        document.fonts.load('16.5px "Ma Shan Zheng"', letterText),
+        document.fonts.load('30px "Great Vibes"', 'Merry Christmas'),
+      ]).then(() => {
+        if (document.fonts.check('16.5px "Ma Shan Zheng"', letterText) &&
+            document.fonts.check('30px "Great Vibes"', 'Merry Christmas')) markReady();
+      }).catch(() => { /* keep the system fallback: whole letter stays one face */ });
+    } else {
+      document.documentElement.classList.add('letter-font-ready');
+    }
   }
   let fileBroken = false;
   let fileRetries = 0;
