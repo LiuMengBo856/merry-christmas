@@ -18,7 +18,11 @@
     a.preload = 'auto';
     a.loop = true;
     a.volume = 0.85;
-    a.src = 'music.mp3';
+    /* jsDelivr's CDN is several times faster than GitHub Pages from mainland
+       China; the GitHub Pages copy (music.mp3) is the fallback. */
+    window.__BGM_CDN = 'https://gcore.jsdelivr.net/gh/LiuMengBo856/merry-christmas@main/music.mp3';
+    window.__BGM_LOCAL = 'music.mp3';
+    a.src = window.__BGM_CDN || window.__BGM_LOCAL;
     window.__bgmEl = a;
     window.__bgmStarted = false;
     function tryPlay() {
@@ -2600,20 +2604,10 @@
     const giftsFade = clamp01((it - 4.4) / 0.9);
     const garlandProgress = easeInOut(clamp01((it - 3.0) / 1.5));
 
-    /* music level drives a little of the light */
-    if (analyser !== null) {
-      try {
-        analyser.getByteFrequencyData(freqData);
-        let sum = 0;
-        for (let i = 0; i < 12; i += 1) sum += freqData[i];
-        const target = Math.min(1, sum / (12 * 120));
-        beat += (target - beat) * Math.min(1, dt * 9);
-      } catch (err) {
-        analyser = null;
-      }
-    } else {
-      beat *= 0.9;
-    }
+    /* a gentle synthetic pulse keeps the lights breathing with the music —
+       no audio graph is tapped, so playback stays on the native, glitch-free path */
+    const bTarget = 0.34 + 0.16 * Math.sin(time * 2.05) + 0.08 * Math.sin(time * 4.1 + 1.2);
+    beat += (bTarget - beat) * Math.min(1, dt * 4);
 
     if (bg.base) ctx.drawImage(bg.base, 0, 0, W, H);
     aurora(time, skyFade);
@@ -2923,7 +2917,7 @@
     if (fileSrcReady) return;
     fileSrcReady = true;
     if (!fileEl.getAttribute('src')) {
-      fileEl.src = 'music.mp3';
+      fileEl.src = window.__BGM_LOCAL || 'music.mp3';
       try { fileEl.load(); } catch (err) { /* ignore */ }
     }
   }
@@ -2940,34 +2934,69 @@
   }
   let fileBroken = false;
   let fileRetries = 0;
+  let usingLocalSrc = false;
+  let cdnTimer = 0;
+  function audioAhead() {
+    let ahead = 0;
+    try {
+      for (let i = 0; i < fileEl.buffered.length; i += 1) {
+        ahead = Math.max(ahead, fileEl.buffered.end(i) - fileEl.currentTime);
+      }
+    } catch (err) { /* ignore */ }
+    return ahead;
+  }
+  function switchToLocal() {
+    if (usingLocalSrc || fileBroken) return;
+    usingLocalSrc = true;
+    if (cdnTimer) { clearTimeout(cdnTimer); cdnTimer = 0; }
+    try {
+      fileEl.src = window.__BGM_LOCAL || 'music.mp3';
+      fileEl.load();
+    } catch (err) { /* ignore */ }
+    if (music.playing) { playFile(); return; }
+    /* music was supposed to autoplay: keep the state on and restart on the local copy */
+    if (window.__bgmWantPlay) {
+      music.playing = true;
+      musicButton.classList.remove('off');
+      updateHint();
+      playFile();
+    }
+  }
+  /* if the CDN is blocked/slow, fall back to the GitHub Pages copy */
+  function armCdnFallback() {
+    if (usingLocalSrc || cdnTimer || !window.__BGM_CDN) return;
+    cdnTimer = setTimeout(() => {
+      cdnTimer = 0;
+      if (usingLocalSrc || fileBroken) return;
+      if (fileEl.readyState >= 3 || audioAhead() > 0.4) return; /* CDN is fine */
+      switchToLocal();
+    }, 3200);
+  }
   fileEl.addEventListener('error', () => {
+    if (!usingLocalSrc) { switchToLocal(); return; }
     if (fileRetries < 2) {
       fileRetries += 1;
       setTimeout(() => {
-        fileEl.load();
+        try { fileEl.load(); } catch (err) { /* ignore */ }
         if (music.playing) playFile();
       }, 1500);
     } else {
       fileBroken = true;
     }
   });
+  if (fileEl.error) switchToLocal();
 
-  function setupAnalyser() {
-    if (analyser !== null) return;
-    if (typeof location === 'undefined') return;
-    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+  /* A small WebAudio bus for the firework sound effects only. The song itself
+     plays straight through the <audio> element (native pipeline) — routing it
+     through createMediaElementSource caused crackling/stutter on phones. The
+     context is only created on a user gesture, so it never disturbs autoplay. */
+  function ensureSfx() {
+    if (music.ctx) return music.ctx;
+    if (typeof location !== 'undefined' && location.protocol !== 'http:' && location.protocol !== 'https:') return null;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
+      if (!AC) return null;
       const ac = new AC();
-      const src = ac.createMediaElementSource(fileEl);
-      const an = ac.createAnalyser();
-      an.fftSize = 128;
-      an.smoothingTimeConstant = 0.8;
-      src.connect(an);
-      an.connect(ac.destination);
-
-      /* sound-effects bus, sharing the song's context */
       const master = ac.createGain();
       master.gain.value = 0.6;
       master.connect(ac.destination);
@@ -2977,26 +3006,28 @@
       const data = buffer.getChannelData(0);
       for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * 0.6;
       music.noise = buffer;
-
       if (ac.state === 'suspended' && ac.resume) ac.resume();
-      analyser = an;
-      freqData = new Uint8Array(an.frequencyBinCount);
+      return ac;
     } catch (err) {
-      analyser = null;
+      return null;
     }
   }
 
+  let playAttempt = 0;
   function playFile() {
     if (fileBroken) return;
+    window.__bgmWantPlay = true;
     ensureFileSrc();
+    armCdnFallback();
+    const myAttempt = ++playAttempt;
     const p = fileEl.play();
     if (p && p.then) {
       p.then(() => {
+        if (myAttempt !== playAttempt) return;
         music.useFile = true;
         music.el = fileEl;
-        setupAnalyser();
-        setTimeout(startAssets, 200);
       }).catch(() => {
+        if (myAttempt !== playAttempt) return;
         /* autoplay blocked: mark it off so the next tap retries */
         music.playing = false;
         musicButton.classList.add('off');
@@ -3010,22 +3041,49 @@
     music.playing = true;
     musicButton.classList.remove('off');
     updateHint();
+    if (music.ctx && music.ctx.state === 'suspended' && music.ctx.resume) {
+      try { music.ctx.resume(); } catch (err) { /* ignore */ }
+    }
     playFile();
   }
 
   function stopMusic() {
     music.playing = false;
+    window.__bgmWantPlay = false;
     musicButton.classList.add('off');
     updateHint();
     fileEl.pause();
-    stopSynth();
+    if (music.ctx && music.ctx.state === 'running' && music.ctx.suspend) {
+      try { music.ctx.suspend(); } catch (err) { /* ignore */ }
+    }
   }
 
   musicButton.addEventListener('click', (event) => {
     event.stopPropagation();
     if (music.playing) stopMusic();
-    else startMusic();
+    else { ensureSfx(); startMusic(); }
   });
+
+  /* ?debug=1 → tiny audio diagnostics strip (for checking playback on a phone) */
+  if (/[?&]debug=1/.test(location.search)) {
+    const diag = { waiting: 0, stalled: 0, error: 0, playing: 0 };
+    fileEl.addEventListener('waiting', () => { diag.waiting += 1; });
+    fileEl.addEventListener('stalled', () => { diag.stalled += 1; });
+    fileEl.addEventListener('error', () => { diag.error += 1; });
+    fileEl.addEventListener('playing', () => { diag.playing += 1; });
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:999;font:10px/1.35 ui-monospace,Consolas,monospace;color:#b9ffcf;background:rgba(0,0,0,.62);padding:3px 6px;border-radius:4px;pointer-events:none;white-space:pre';
+    document.body.appendChild(el);
+    setInterval(() => {
+      let buf = 0;
+      try { for (let i = 0; i < fileEl.buffered.length; i += 1) buf = Math.max(buf, fileEl.buffered.end(i)); } catch (err) { /* ignore */ }
+      el.textContent = 'bgm ' + (usingLocalSrc ? 'local' : (window.__BGM_CDN ? 'cdn' : 'inline'))
+        + ' rs=' + fileEl.readyState + ' ns=' + fileEl.networkState
+        + '\nct=' + fileEl.currentTime.toFixed(1) + ' buf=' + buf.toFixed(1)
+        + ' play=' + (fileEl.paused ? 'no' : 'yes')
+        + '\nwaiting=' + diag.waiting + ' stalled=' + diag.stalled + ' err=' + diag.error;
+    }, 500);
+  }
 
   /* -------------------------------- letter -------------------------------- */
 
@@ -3226,6 +3284,7 @@
     if (event.target === musicButton) return;
     if (event.target && event.target.closest && event.target.closest('#letterLayer, #reveal')) return;
     if (!music.playing) startMusic();
+    if (music.playing && !music.ctx) ensureSfx();
     const point = pointOf(event);
     drag.active = true;
     drag.x = point.x;
@@ -3309,9 +3368,8 @@
   window.addEventListener('orientationchange', () => setTimeout(resize, 180), { passive: true });
 
   /* Start the music as early as the browser allows:
-     - the <audio id="bgm"> element sits at the very top of <body>, so the file
-       starts downloading while the rest of the page is still parsing;
-     - the <head> script already called play() when WeChat's bridge became ready;
+     - the <head> script already created the audio element and started the
+       download, and called play() when WeChat's bridge became ready;
      - here we try again for desktop browsers, and the first tap is the fallback. */
   function autoStartMusic() {
     if (music.playing) return;
@@ -3320,7 +3378,9 @@
   ensureFileSrc();
   try { autoStartMusic(); } catch (err) { /* ignore */ }
   setTimeout(autoStartMusic, 60);
-  setTimeout(startAssets, 2500);
+  /* fonts + cover image wait a few seconds so the audio stream gets the
+     bandwidth first on a cold first load */
+  setTimeout(startAssets, 4200);
   function bridgeAutoStart() {
     autoStartMusic();
     try {
