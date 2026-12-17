@@ -3383,7 +3383,7 @@
   }
   const R = rng(20261225);
 
-  let flakes = [], stars = [], feathers = [], doves = [];
+  let flakes = [], stars = [], feathers = [], doves = [], cards = [];
   let nextDove = 0;
 
   function build() {
@@ -3399,6 +3399,10 @@
     feathers = [
       { x: 0.14, y: 0.12, vy: 0.016, sw: 0.06, ph: 0.4, rot: -0.5, s: 10 },
       { x: 0.84, y: 0.28, vy: 0.012, sw: 0.045, ph: 2.2, rot: 0.6, s: 7.5 },
+    ];
+    cards = [
+      { x: 0.24, y: 0.58, vx: 0.016, ph: 0.5, rot: -0.4, s: 8.5 },
+      { x: 0.72, y: 0.46, vx: -0.012, ph: 2.3, rot: 0.35, s: 7.5 },
     ];
   }
 
@@ -3422,19 +3426,21 @@
       s: 0.8 + R() * 0.5,
       flap: 6.5 + R() * 3.5,
       flapPh: R() * TAU,
+      lift: (R() - 0.42) * 0.022,
     });
   }
   function spawnFromEdge() {
     const dir = R() < 0.5 ? 1 : -1;
-    addDove(dir > 0 ? -0.16 : 1.16, 0.09 + R() * 0.44, dir);
+    addDove(dir > 0 ? -0.16 : 1.16, 0.06 + R() * 0.46, dir);
   }
 
   function update(dt) {
     nextDove -= dt;
-    if (nextDove <= 0 && doves.length < 4) { nextDove = 3.2 + R() * 3.4; spawnFromEdge(); }
+    if (nextDove <= 0 && doves.length < 5) { nextDove = 2.6 + R() * 2.8; spawnFromEdge(); }
     for (let i = doves.length - 1; i >= 0; i -= 1) {
       const d = doves[i];
       d.x += d.dir * d.sp * dt;
+      d.baseY += d.lift * dt;
       if (d.x < -0.24 || d.x > 1.24) doves.splice(i, 1);
     }
   }
@@ -3521,6 +3527,41 @@
     ctx.restore();
   }
 
+  function drawCard(c, t) {
+    const x = ((((c.x + t * c.vx) % 1.1) + 1.1) % 1.1 - 0.05) * W;
+    const y = (c.y + Math.sin(t * 0.5 + c.ph) * 0.03) * H;
+    const rot = c.rot + Math.sin(t * 0.55 + c.ph) * 0.45;
+    const flip = 0.38 + 0.62 * Math.abs(Math.cos(t * 1.1 + c.ph));
+    const w = c.s * Math.max(0.8, W / 357) * 0.82;
+    const h = w * 1.42;
+    const r = 1.6;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.scale(flip, 1);
+    ctx.shadowColor = 'rgba(200, 225, 255, 0.85)';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = 'rgba(246, 249, 255, 0.88)';
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + r, -h / 2);
+    ctx.arcTo(w / 2, -h / 2, w / 2, h / 2, r);
+    ctx.arcTo(w / 2, h / 2, -w / 2, h / 2, r);
+    ctx.arcTo(-w / 2, h / 2, -w / 2, -h / 2, r);
+    ctx.arcTo(-w / 2, -h / 2, w / 2, -h / 2, r);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(196, 44, 58, 0.9)';
+    ctx.beginPath();
+    ctx.moveTo(0, -h * 0.22);
+    ctx.lineTo(w * 0.23, 0);
+    ctx.lineTo(0, h * 0.22);
+    ctx.lineTo(-w * 0.23, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   function imgSpace(t) {
     const zoom = 1.032 + 0.032 * (0.5 - 0.5 * Math.cos(t * 0.17));
     const panX = Math.sin(t * 0.12) * IW * 0.008;
@@ -3559,25 +3600,55 @@
     g.addColorStop(1, 'rgba(140, 180, 255, 0)');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(650, 330, 330, 0, TAU); ctx.fill();
-    /* monocle glint every 3s */
-    const cyc = t % 3.0;
-    if (cyc < 0.78) {
-      const k = Math.sin((cyc / 0.78) * Math.PI);
-      const cx = 659, cy = 172;
-      g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 80);
-      g.addColorStop(0, 'rgba(236, 246, 255, ' + (0.55 * k).toFixed(3) + ')');
-      g.addColorStop(0.35, 'rgba(182, 216, 255, ' + (0.24 * k).toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(160, 200, 255, 0)');
+    /* the monocle: a soft breathing glow, plus a gentle lens-flare every 3.4s */
+    const monoX = 659, monoY = 172;
+    const breath = 0.5 + 0.5 * Math.sin(t * 1.35 + 0.6);
+    g = ctx.createRadialGradient(monoX, monoY, 0, monoX, monoY, 52);
+    g.addColorStop(0, 'rgba(224, 240, 255, ' + (0.08 + 0.10 * breath).toFixed(3) + ')');
+    g.addColorStop(0.5, 'rgba(176, 212, 255, ' + (0.04 + 0.05 * breath).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(160, 200, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(monoX, monoY, 52, 0, TAU); ctx.fill();
+    const cyc = t % 3.4;
+    if (cyc < 1.3) {
+      const k = Math.pow(Math.sin((cyc / 1.3) * Math.PI), 1.6);
+      /* soft bloom */
+      g = ctx.createRadialGradient(monoX, monoY, 0, monoX, monoY, 92);
+      g.addColorStop(0, 'rgba(255, 244, 220, ' + (0.50 * k).toFixed(3) + ')');
+      g.addColorStop(0.42, 'rgba(255, 224, 170, ' + (0.20 * k).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255, 214, 150, 0)');
       ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(cx, cy, 80, 0, TAU); ctx.fill();
-      const len = 22 + 26 * k;
-      ctx.strokeStyle = 'rgba(255, 255, 255, ' + (0.92 * k).toFixed(3) + ')';
-      ctx.lineWidth = 2.4;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(cx - len, cy); ctx.lineTo(cx + len, cy);
-      ctx.moveTo(cx, cy - len * 0.82); ctx.lineTo(cx, cy + len * 0.82);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(monoX, monoY, 92, 0, TAU); ctx.fill();
+      /* diagonal soft flare streak (no hard cross) */
+      ctx.save();
+      ctx.translate(monoX, monoY);
+      ctx.rotate(-0.62);
+      g = ctx.createLinearGradient(-120, 0, 120, 0);
+      g.addColorStop(0, 'rgba(255, 226, 176, 0)');
+      g.addColorStop(0.34, 'rgba(255, 232, 190, ' + (0.26 * k).toFixed(3) + ')');
+      g.addColorStop(0.5, 'rgba(255, 250, 236, ' + (0.70 * k).toFixed(3) + ')');
+      g.addColorStop(0.66, 'rgba(255, 232, 190, ' + (0.26 * k).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255, 226, 176, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(0, 0, 120, 8, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+      /* second, fainter streak at another angle — reads as a lens flare */
+      ctx.save();
+      ctx.translate(monoX, monoY);
+      ctx.rotate(0.42);
+      g = ctx.createLinearGradient(-64, 0, 64, 0);
+      g.addColorStop(0, 'rgba(255, 228, 180, 0)');
+      g.addColorStop(0.5, 'rgba(255, 240, 208, ' + (0.30 * k).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255, 228, 180, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(0, 0, 64, 4.5, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+      /* a tiny secondary reflection dot, like a lens ghost */
+      g = ctx.createRadialGradient(monoX + 56, monoY - 46, 0, monoX + 56, monoY - 46, 16);
+      g.addColorStop(0, 'rgba(255, 240, 210, ' + (0.34 * k).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255, 226, 176, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(monoX + 56, monoY - 46, 16, 0, TAU); ctx.fill();
     }
     ctx.restore();
 
@@ -3623,6 +3694,7 @@
     ctx.restore();
 
     for (let i = 0; i < feathers.length; i += 1) drawFeather(feathers[i], t);
+    for (let i = 0; i < cards.length; i += 1) drawCard(cards[i], t);
     for (let i = 0; i < doves.length; i += 1) drawDove(doves[i], t);
   }
 
@@ -3645,10 +3717,11 @@
     t0 = performance.now();
     last = t0;
     doves = [];
-    addDove(0.42, 0.40, 1, 0.075);
-    addDove(0.64, 0.28, 1, 0.06);
-    addDove(0.9, 0.2, -1, 0.07);
-    nextDove = 1.8 + R() * 1.6;
+    addDove(0.16, 0.44, 1, 0.085);
+    addDove(0.46, 0.46, 1, 0.068);
+    addDove(0.7, 0.2, 1, 0.058);
+    addDove(0.92, 0.32, -1, 0.07);
+    nextDove = 2.0 + R() * 2.0;
     raf = requestAnimationFrame(loop);
   }
 
